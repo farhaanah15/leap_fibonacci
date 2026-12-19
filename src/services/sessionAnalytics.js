@@ -2,8 +2,6 @@ export function calculateSessionAnalytics(session) {
   const questions = session.questions;
   const totalQuestions = questions.length;
 
-  if (totalQuestions === 0) return null;
-
   const correctAnswers = questions.filter(
     question => question.isCorrect
   ).length;
@@ -12,20 +10,21 @@ export function calculateSessionAnalytics(session) {
     question => question.responseTimeMs
   );
 
-  const averageResponseTime =
-    responseTimes.reduce(
-      (sum, time) => sum + time,
-      0
-    ) / totalQuestions;
+  const averageResponseTime = totalQuestions
+    ? responseTimes.reduce(
+        (sum, time) => sum + time, 0
+      ) / totalQuestions
+    : null;
 
-  const variance =
-    responseTimes.reduce(
-      (sum, time) =>
-        sum + Math.pow(time - averageResponseTime, 2),
-      0
-    ) / totalQuestions;
-
-  const responseTimeStdDev = Math.sqrt(variance);
+  const variance = totalQuestions
+    ? responseTimes.reduce(
+        (sum, time) =>
+          sum + Math.pow(
+            time - averageResponseTime, 2
+          ),
+        0
+      ) / totalQuestions
+    : null;
 
   let consecutiveErrors = 0;
   let maxConsecutiveErrors = 0;
@@ -43,42 +42,104 @@ export function calculateSessionAnalytics(session) {
     }
   });
 
-  const totalInactivity = questions.reduce(
-    (sum, question) => sum + question.inactivityMs,
-    0
-  );
+  const byDifficulty = {};
+
+  for (const level of [
+    "easy",
+    "medium",
+    "hard"
+  ]) {
+    const items = questions.filter(
+      question => question.difficulty === level
+    );
+
+    const correct = items.filter(
+      question => question.isCorrect
+    ).length;
+
+    byDifficulty[level] = {
+      answered: items.length,
+      correct,
+      incorrect: items.length - correct,
+
+      accuracy: items.length
+        ? Number(
+            ((correct / items.length) * 100)
+              .toFixed(2)
+          )
+        : null,
+
+      averageResponseTimeMs: items.length
+        ? Math.round(
+            items.reduce(
+              (sum, question) =>
+                sum + question.responseTimeMs,
+              0
+            ) / items.length
+          )
+        : null,
+
+      score: items.reduce(
+        (sum, question) =>
+          sum + question.pointsAwarded,
+        0
+      )
+    };
+  }
 
   return {
     totalQuestions,
     correctAnswers,
+
     incorrectAnswers:
       totalQuestions - correctAnswers,
 
-    score: correctAnswers * 10,
-
-    accuracy: Number(
-      ((correctAnswers / totalQuestions) * 100)
-        .toFixed(2)
+    score: questions.reduce(
+      (sum, question) =>
+        sum + question.pointsAwarded,
+      0
     ),
 
+    accuracy: totalQuestions
+      ? Number(
+          ((correctAnswers / totalQuestions) * 100)
+            .toFixed(2)
+        )
+      : null,
+
     averageResponseTimeMs:
-      Math.round(averageResponseTime),
+      averageResponseTime === null
+        ? null
+        : Math.round(averageResponseTime),
 
-    fastestResponseMs:
-      Math.min(...responseTimes),
+    fastestResponseMs: totalQuestions
+      ? Math.min(...responseTimes)
+      : null,
 
-    slowestResponseMs:
-      Math.max(...responseTimes),
+    slowestResponseMs: totalQuestions
+      ? Math.max(...responseTimes)
+      : null,
 
-    responseTimeStdDevMs:
-      Math.round(responseTimeStdDev),
+    responseTimeStdDevMs: variance === null
+      ? null
+      : Math.round(Math.sqrt(variance)),
 
     maxConsecutiveErrors,
 
-    totalInactivityMs: totalInactivity,
+    totalInactivityMs: questions.reduce(
+      (sum, question) =>
+        sum + question.inactivityMs,
+      0
+    ),
 
     tabSwitchCount: session.tabSwitchCount,
 
-    sessionDurationMs: session.durationMs
+    sessionDurationMs: session.durationMs,
+
+    livesRemaining: session.livesRemaining,
+
+    endReason: session.endReason,
+
+    byDifficulty
   };
 }

@@ -1,26 +1,36 @@
 function Results({
-  score,
-  totalQuestions,
-  history,
   analytics,
   sessionData,
   onRestart
 }) {
-  if (!analytics) return null;
+  function seconds(ms) {
+    return ms == null
+      ? "—"
+      : `${(ms / 1000).toFixed(2)}s`;
+  }
+
+  function accuracy(value) {
+    return value == null
+      ? "—"
+      : `${value}%`;
+  }
 
   function downloadSession() {
-    const data = {
-      session: sessionData,
-      analytics
-    };
-
     const blob = new Blob(
-      [JSON.stringify(data, null, 2)],
+      [
+        JSON.stringify(
+          {
+            session: sessionData,
+            analytics
+          },
+          null,
+          2
+        )
+      ],
       { type: "application/json" }
     );
 
     const url = URL.createObjectURL(blob);
-
     const link = document.createElement("a");
 
     link.href = url;
@@ -29,7 +39,6 @@ function Results({
       `session_${sessionData.sessionId}.json`;
 
     document.body.appendChild(link);
-
     link.click();
     link.remove();
 
@@ -38,107 +47,123 @@ function Results({
     }, 1000);
   }
 
-  function seconds(ms) {
-    return (ms / 1000).toFixed(2);
-  }
+  const metrics = [
+    {
+      label: "Questions Answered",
+      value: analytics.totalQuestions
+    },
+    {
+      label: "Correct Answers",
+      value: analytics.correctAnswers
+    },
+    {
+      label: "Incorrect Answers",
+      value: analytics.incorrectAnswers
+    },
+    {
+      label: "Accuracy",
+      value: accuracy(analytics.accuracy)
+    },
+    {
+      label: "Lives Remaining",
+      value: analytics.livesRemaining
+    },
+    {
+      label: "Session Duration",
+      value: seconds(analytics.sessionDurationMs)
+    },
+    {
+      label: "Average Response",
+      value: seconds(analytics.averageResponseTimeMs)
+    },
+    {
+      label: "Fastest Response",
+      value: seconds(analytics.fastestResponseMs)
+    },
+    {
+      label: "Slowest Response",
+      value: seconds(analytics.slowestResponseMs)
+    },
+    {
+      label: "Response Time Std. Dev.",
+      value: seconds(analytics.responseTimeStdDevMs)
+    },
+    {
+      label: "Maximum Error Streak",
+      value: analytics.maxConsecutiveErrors
+    },
+    {
+      label: "Tab Switches",
+      value: analytics.tabSwitchCount
+    },
+    {
+      label: "Inactivity",
+      value: seconds(analytics.totalInactivityMs)
+    }
+  ];
 
   return (
     <section className="results">
-      <h1>Game Complete!</h1>
+      <h1>Game Over!</h1>
 
-      <p>Your session performance report</p>
-
-      <div className="final-score">
-        {score}/{totalQuestions * 10}
+      <div className="end-reason">
+        {analytics.endReason === "time_up"
+          ? "Time is up!"
+          : "You have lost all three lives!"}
       </div>
 
+      <div className="final-score">
+        {analytics.score}
+      </div>
+
+      <p>Total Points</p>
+
       <div className="result-grid">
+        {metrics.map(metric => (
+          <div
+            className="result-card"
+            key={metric.label}
+          >
+            <span>{metric.label}</span>
+            <h2>{metric.value}</h2>
+          </div>
+        ))}
+      </div>
 
-        <div className="result-card">
-          <span>Accuracy</span>
-          <h2>{analytics.accuracy}%</h2>
-        </div>
+      <h2>Performance by Difficulty</h2>
 
-        <div className="result-card">
-          <span>Correct Answers</span>
-          <h2 className="success-text">
-            {analytics.correctAnswers}
-          </h2>
-        </div>
+      <div className="table-wrapper">
+        <table className="results-table">
+          <thead>
+            <tr>
+              <th>Level</th>
+              <th>Answered</th>
+              <th>Correct</th>
+              <th>Accuracy</th>
+              <th>Avg. Time</th>
+              <th>Points</th>
+            </tr>
+          </thead>
 
-        <div className="result-card">
-          <span>Incorrect Answers</span>
-          <h2 className="error-text">
-            {analytics.incorrectAnswers}
-          </h2>
-        </div>
-
-        <div className="result-card">
-          <span>Average Response</span>
-          <h2>
-            {seconds(
-              analytics.averageResponseTimeMs
-            )}s
-          </h2>
-        </div>
-
-        <div className="result-card">
-          <span>Fastest Response</span>
-          <h2>
-            {seconds(
-              analytics.fastestResponseMs
-            )}s
-          </h2>
-        </div>
-
-        <div className="result-card">
-          <span>Slowest Response</span>
-          <h2>
-            {seconds(
-              analytics.slowestResponseMs
-            )}s
-          </h2>
-        </div>
-
-        <div className="result-card">
-          <span>Response Time Std. Dev.</span>
-          <h2>
-            {seconds(
-              analytics.responseTimeStdDevMs
-            )}s
-          </h2>
-        </div>
-
-        <div className="result-card">
-          <span>Consecutive Errors (Max)</span>
-          <h2>
-            {analytics.maxConsecutiveErrors}
-          </h2>
-        </div>
-
-        <div className="result-card">
-          <span>Tab Switches</span>
-          <h2>{analytics.tabSwitchCount}</h2>
-        </div>
-
-        <div className="result-card">
-          <span>Inactivity</span>
-          <h2>
-            {seconds(
-              analytics.totalInactivityMs
-            )}s
-          </h2>
-        </div>
-
-        <div className="result-card">
-          <span>Session Duration</span>
-          <h2>
-            {seconds(
-              analytics.sessionDurationMs
-            )}s
-          </h2>
-        </div>
-
+          <tbody>
+            {Object.entries(
+              analytics.byDifficulty
+            ).map(([level, data]) => (
+              <tr key={level}>
+                <td>{level.toUpperCase()}</td>
+                <td>{data.answered}</td>
+                <td>{data.correct}</td>
+                <td>{accuracy(data.accuracy)}</td>
+                <td>
+                  {seconds(
+                    data.averageResponseTimeMs
+                  )}
+                </td>
+                <td>{data.score}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <h2>Question Breakdown</h2>
@@ -148,17 +173,21 @@ function Results({
           <thead>
             <tr>
               <th>Question</th>
+              <th>Difficulty</th>
               <th>Result</th>
-              <th>Response Time</th>
+              <th>Points</th>
+              <th>Response</th>
               <th>Inactivity</th>
               <th>Tab Switches</th>
+              <th>Lives</th>
             </tr>
           </thead>
 
           <tbody>
-            {history.map(item => (
+            {sessionData.questions.map(item => (
               <tr key={item.questionId}>
                 <td>{item.questionNumber}</td>
+                <td>{item.difficulty}</td>
 
                 <td className={
                   item.isCorrect
@@ -170,20 +199,31 @@ function Results({
                     : "Incorrect"}
                 </td>
 
+                <td>{item.pointsAwarded}</td>
+
                 <td>
-                  {seconds(item.responseTimeMs)}s
+                  {seconds(item.responseTimeMs)}
                 </td>
 
                 <td>
-                  {seconds(item.inactivityMs)}s
+                  {seconds(item.inactivityMs)}
                 </td>
 
                 <td>{item.tabSwitchCount}</td>
+                <td>{item.livesAfterAnswer}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {sessionData.unfinishedQuestion && (
+        <p className="end-reason">
+          Question{" "}
+          {sessionData.unfinishedQuestion.questionNumber}
+          {" "}was not answered before the game ended.
+        </p>
+      )}
 
       <button
         className="secondary-button"

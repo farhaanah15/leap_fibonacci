@@ -1,4 +1,8 @@
-import { useRef, useEffect } from "react";
+import {
+  useRef,
+  useEffect,
+  useCallback
+} from "react";
 
 export default function useSessionTracker() {
   const sessionRef = useRef(null);
@@ -7,39 +11,39 @@ export default function useSessionTracker() {
 
   const inactivityThreshold = 5000;
 
-  function startSession() {
+  function startSession(config) {
     const sessionId = crypto.randomUUID();
-
     sessionRef.current = {
-      sessionId,
-      startedAt: new Date().toISOString(),
-      startTime: performance.now(),
-      tabSwitchCount: 0,
-      inactivityEvents: [],
-      questions: []
+        sessionId,
+        config: { ...config },
+        startedAt: new Date().toISOString(),
+        startTime: performance.now(),
+        tabSwitchCount: 0,
+        inactivityEvents: [],
+        questions: []
     };
-
     questionRef.current = null;
     lastActivityRef.current = performance.now();
-
     return sessionId;
-  }
+}
 
-  function startQuestion(question, questionNumber) {
-    const now = performance.now();
-
-    questionRef.current = {
-      questionId: question.id,
-      questionNumber,
-      presentedAt: new Date().toISOString(),
-      startTime: now,
-      tabSwitchCount: 0,
-      inactivityMs: 0,
-      answered: false
-    };
-
-    lastActivityRef.current = now;
-  }
+  const startQuestion = useCallback(
+    (question, questionNumber) => {
+        const now = performance.now();
+        questionRef.current = {
+            questionId: question.id,
+            questionNumber,
+            question,
+            presentedAt: new Date().toISOString(),
+            startTime: now,
+            tabSwitchCount: 0,
+            inactivityMs: 0,
+            answered: false
+        };
+        lastActivityRef.current = now;
+    },
+    []
+);
 
   function recordInactivity(now) {
     const session = sessionRef.current;
@@ -65,7 +69,11 @@ export default function useSessionTracker() {
     lastActivityRef.current = now;
   }
 
-  function recordAnswer(question, selectedIndex) {
+  function recordAnswer(
+    question,
+    selectedIndex,
+    livesRemaining
+) {
     const session = sessionRef.current;
     const currentQuestion = questionRef.current;
 
@@ -88,7 +96,13 @@ export default function useSessionTracker() {
       questionId: question.id,
       questionNumber: currentQuestion.questionNumber,
       gameMode: "incorrect_number",
-      difficulty: 1,
+      difficulty: question.difficulty,
+      pointsAwarded:
+      selectedIndex === question.incorrectIndex
+      ? question.points
+      : 0,
+      errorMagnitude: question.errorMagnitude,
+      errorRatio: question.errorRatio,
 
       originalSequence: question.originalSequence,
       displayedSequence: question.displayedSequence,
@@ -117,8 +131,14 @@ export default function useSessionTracker() {
 
       questionPresentedAt:
         currentQuestion.presentedAt,
+      livesBeforeAnswer: livesRemaining,
+      livesAfterAnswer:
+      selectedIndex === question.incorrectIndex
+      ? livesRemaining
+      : Math.max(0, livesRemaining - 1),  
 
       answeredAt: new Date().toISOString()
+
     };
 
     session.questions.push(result);
@@ -126,30 +146,77 @@ export default function useSessionTracker() {
     return result;
   }
 
-  function endSession() {
+  const endSession = useCallback(
+  (endReason, livesRemaining) => {
     const session = sessionRef.current;
+    const currentQuestion = questionRef.current;
 
     if (!session) return null;
+
+    const now = performance.now();
 
     const {
       startTime,
       ...sessionData
     } = session;
 
+    let unfinishedQuestion = null;
+
+    if (
+      currentQuestion &&
+      !currentQuestion.answered
+    ) {
+      unfinishedQuestion = {
+        questionId: currentQuestion.questionId,
+        questionNumber: currentQuestion.questionNumber,
+
+        difficulty:
+          currentQuestion.question.difficulty,
+
+        displayedSequence:
+          currentQuestion.question.displayedSequence,
+
+        incorrectIndex:
+          currentQuestion.question.incorrectIndex,
+
+        correctValue:
+          currentQuestion.question.correctValue,
+
+        questionPresentedAt:
+          currentQuestion.presentedAt,
+
+        elapsedMs: Math.round(
+          now - currentQuestion.startTime
+        ),
+
+        tabSwitchCount:
+          currentQuestion.tabSwitchCount,
+
+        status: "unanswered"
+      };
+    }
+
     const result = {
       ...sessionData,
+
       endedAt: new Date().toISOString(),
 
       durationMs: Math.round(
-        performance.now() - startTime
-      )
+        now - startTime
+      ),
+
+      endReason,
+      livesRemaining,
+      unfinishedQuestion
     };
 
     sessionRef.current = null;
     questionRef.current = null;
 
     return result;
-  }
+  },
+  []
+);
 
   useEffect(() => {
     function handleActivity() {
