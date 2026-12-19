@@ -250,3 +250,108 @@
 .results > h2 {
   margin-top: 35px;
 }
+
+.start-screen {
+  text-align: center;
+}
+
+.start-screen h1 {
+  font-size: 48px;
+  color: #4f46e5;
+}
+
+.instructions {
+  background: #f8fafc;
+  border-radius: 18px;
+  padding: 25px;
+  margin: 30px 0;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.stats.timed-stats {
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+}
+
+.lives {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.stat .heart {
+  font-size: 30px;
+}
+
+.stat .active-heart {
+  color: #ef4444;
+}
+
+.stat .lost-heart {
+  color: #cbd5e1;
+}
+
+.timer-warning {
+  color: #dc2626;
+}
+
+.urgent-progress {
+  background: #ef4444;
+}
+
+.difficulty-easy {
+  color: #16a34a;
+}
+
+.difficulty-medium {
+  color: #ca8a04;
+}
+
+.difficulty-hard {
+  color: #dc2626;
+}
+
+.timed-stats h2 {
+  font-size: 22px;
+}
+
+.question-counter {
+  text-align: center;
+  color: #64748b;
+  margin-top: 25px;
+  font-weight: 600;
+}
+
+.game-board .number-grid {
+  grid-template-columns:
+    repeat(
+      var(--sequence-length, 6),
+      minmax(0, 1fr)
+    );
+}
+
+.number-card {
+  font-size: clamp(14px, 2.5vw, 24px);
+  padding: 4px;
+}
+
+.end-reason {
+  padding: 15px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+@media (max-width: 700px) {
+  .stats.timed-stats {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .game-board .number-grid {
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr));
+  }
+}
