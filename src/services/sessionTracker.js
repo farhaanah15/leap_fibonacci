@@ -1,10 +1,19 @@
 // Browser-independent session recorder. All durations use a monotonic clock.
 export const QUIET_GAP_MS = 5000;
 
+// crypto.randomUUID only exists on https or localhost, so fall back on plain http (e.g. a LAN address)
+function makeId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  const hex = n => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+  return `${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${hex(12)}`;
+}
+
 export function createSessionTracker({
   now = () => performance.now(),
   wallNow = () => Date.now(),
-  newId = () => crypto.randomUUID()
+  newId = makeId
 } = {}) {
   let session = null;
   let current = null;

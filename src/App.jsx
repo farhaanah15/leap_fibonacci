@@ -16,6 +16,9 @@ import {
 import GameBoard from "./components/GameBoard";
 import ScoreBoard from "./components/ScoreBoard";
 import Results from "./components/Results";
+import DataDashboard from "./components/DataDashboard";
+import { saveSession, syncPending } from "./services/dataStore";
+import PlayerForm, { EMPTY_PLAYER, playerIsValid } from "./components/PlayerForm";
 
 import useSessionTracker from "./hooks/useSessionTracker";
 
@@ -53,6 +56,12 @@ function App() {
   const [sessionData, setSessionData] =
     useState(null);
 
+  const [player, setPlayer] = useState(EMPTY_PLAYER);
+
+  useEffect(() => {
+    syncPending();
+  }, []);
+
   const answerLocked = useRef(true);
   const activeRef = useRef(false);
   const deadlineRef = useRef(0);
@@ -74,6 +83,13 @@ function App() {
         reason,
         livesRef.current
       );
+
+      if (completedSession) {
+        saveSession(
+          completedSession,
+          calculateSessionAnalytics(completedSession)
+        );
+      }
 
       setSessionData(completedSession);
       setStatus("finished");
@@ -151,7 +167,7 @@ function App() {
 
   // START GAME
   function handleStart() {
-    if (activeRef.current) return;
+    if (activeRef.current || !playerIsValid(player)) return;
 
     const firstQuestion =
       generateQuestion("easy");
@@ -159,7 +175,20 @@ function App() {
     deadlineRef.current =
       performance.now() + TOTAL_TIME * 1000;
 
-    startSession(GAME_CONFIG);
+    startSession({
+      ...GAME_CONFIG,
+      participantId: player.participantId.trim(),
+      player: {
+        participantId: player.participantId.trim(),
+        age: Number(player.age),
+        gender: player.gender || null,
+        education: player.education || null,
+        device: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
+          ? "mobile/tablet"
+          : "desktop",
+        consent: player.consent
+      }
+    });
 
     livesRef.current = STARTING_LIVES;
 
@@ -298,19 +327,42 @@ function App() {
             </p>
           </div>
 
+          <PlayerForm
+            player={player}
+            onChange={setPlayer}
+          />
+
           <p className="tracking-notice">
             During play, answer timing, accuracy and tab visibility are
-            recorded on this device for your performance report. Nothing
-            is uploaded. You can export the results after the game.
+            recorded for your performance report. When the game ends, your
+            results and the player info above are saved to the study
+            database. Only continue if you agree.
           </p>
 
           <button
             className="primary-button"
             onClick={handleStart}
+            disabled={!playerIsValid(player)}
           >
             Start Game
           </button>
+
+          <button
+            className="secondary-button"
+            onClick={() => setStatus("data")}
+          >
+            View Collected Data
+          </button>
         </section>
+      </main>
+    );
+  }
+
+  // DATA SCREEN
+  if (status === "data") {
+    return (
+      <main className="app-container">
+        <DataDashboard onBack={() => setStatus("ready")} />
       </main>
     );
   }

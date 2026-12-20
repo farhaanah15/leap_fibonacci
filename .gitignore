@@ -33,3 +33,4 @@ dist-ssr/
 *.local
 *.log
 session_*.json
+server/data.db*
