@@ -1,3 +1,5 @@
+import { assessPerformance, median } from "./performanceAssessment.js";
+
 export function calculateSessionAnalytics(session) {
   const questions = session.questions;
   const totalQuestions = questions.length;
@@ -112,6 +114,12 @@ export function calculateSessionAnalytics(session) {
         ? null
         : Math.round(averageResponseTime),
 
+    medianResponseTimeMs: totalQuestions
+      ? Math.round(median(responseTimes))
+      : null,
+
+    assessment: assessPerformance(session),
+
     fastestResponseMs: totalQuestions
       ? Math.min(...responseTimes)
       : null,
@@ -130,7 +138,7 @@ export function calculateSessionAnalytics(session) {
       (sum, question) =>
         sum + question.inactivityMs,
       0
-    ),
+    ) + (session.unfinishedQuestion?.inactivityMs ?? 0),
 
     tabSwitchCount: session.tabSwitchCount,
 

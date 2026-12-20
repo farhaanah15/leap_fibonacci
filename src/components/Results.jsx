@@ -1,3 +1,5 @@
+import AssessmentReport from "./AssessmentReport.jsx";
+
 function Results({
   analytics,
   sessionData,
@@ -85,6 +87,10 @@ function Results({
       value: seconds(analytics.slowestResponseMs)
     },
     {
+      label: "Median Response",
+      value: seconds(analytics.medianResponseTimeMs)
+    },
+    {
       label: "Response Time Std. Dev.",
       value: seconds(analytics.responseTimeStdDevMs)
     },
@@ -93,13 +99,18 @@ function Results({
       value: analytics.maxConsecutiveErrors
     },
     {
-      label: "Tab Switches",
+      label: "Tab Hide Events",
       value: analytics.tabSwitchCount
     },
     {
-      label: "Inactivity",
+      label: "Visible No-input Gaps",
       value: seconds(analytics.totalInactivityMs)
     }
+  ];
+
+  const missedQuestions = [
+    ...sessionData.questions.filter(item => !item.isCorrect),
+    ...(sessionData.unfinishedQuestion ? [sessionData.unfinishedQuestion] : [])
   ];
 
   return (
@@ -118,6 +129,28 @@ function Results({
 
       <p>Total Points</p>
 
+      <AssessmentReport assessment={analytics.assessment} />
+
+      {missedQuestions.length > 0 && (
+        <details className="missed-review">
+          <summary>Review missed or unfinished questions ({missedQuestions.length})</summary>
+          {missedQuestions.map(item => (
+            <article key={item.questionId}>
+              <h3>Question {item.questionNumber} · {item.difficulty}</h3>
+              <p className="review-sequence">{item.displayedSequence.join(" · ")}</p>
+              <p>
+                {item.status === "unanswered"
+                  ? "Not answered."
+                  : `Your selection: ${item.selectedValue}.`}
+                {" "}The incorrect number was {item.displayedSequence[item.incorrectIndex]};
+                {" "}it should be <strong>{item.correctValue}</strong>.
+              </p>
+            </article>
+          ))}
+        </details>
+      )}
+
+      <h2>Session statistics</h2>
       <div className="result-grid">
         {metrics.map(metric => (
           <div
@@ -132,7 +165,7 @@ function Results({
 
       <h2>Performance by Difficulty</h2>
 
-      <div className="table-wrapper">
+      <div className="table-wrapper" tabIndex={0} role="region" aria-label="Performance by difficulty, scroll for more columns">
         <table className="results-table">
           <thead>
             <tr>
@@ -167,8 +200,12 @@ function Results({
       </div>
 
       <h2>Question Breakdown</h2>
+      <p className="assessment-muted">
+        No-input gaps are visible intervals of 5 seconds or more with no pointer or keyboard input.
+        A player may be thinking during these gaps; they are not used in the assessment.
+      </p>
 
-      <div className="table-wrapper">
+      <div className="table-wrapper" tabIndex={0} role="region" aria-label="Question breakdown, scroll for more columns">
         <table className="results-table">
           <thead>
             <tr>
@@ -176,9 +213,11 @@ function Results({
               <th>Difficulty</th>
               <th>Result</th>
               <th>Points</th>
-              <th>Response</th>
-              <th>Inactivity</th>
-              <th>Tab Switches</th>
+              <th>Elapsed response</th>
+              <th>Visible response</th>
+              <th>Tab hidden</th>
+              <th>No-input gaps</th>
+              <th>Tab hides</th>
               <th>Lives</th>
             </tr>
           </thead>
@@ -206,8 +245,10 @@ function Results({
                 </td>
 
                 <td>
-                  {seconds(item.inactivityMs)}
+                  {seconds(item.visibleResponseTimeMs)}
                 </td>
+                <td>{seconds(item.hiddenMs)}</td>
+                <td>{seconds(item.inactivityMs)}</td>
 
                 <td>{item.tabSwitchCount}</td>
                 <td>{item.livesAfterAnswer}</td>
@@ -222,6 +263,8 @@ function Results({
           Question{" "}
           {sessionData.unfinishedQuestion.questionNumber}
           {" "}was not answered before the game ended.
+          {" "}Elapsed time: {seconds(sessionData.unfinishedQuestion.elapsedMs)}.
+          {" "}Visible time: {seconds(sessionData.unfinishedQuestion.visibleResponseTimeMs)}.
         </p>
       )}
 

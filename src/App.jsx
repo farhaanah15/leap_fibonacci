@@ -77,11 +77,6 @@ function App() {
 
       setSessionData(completedSession);
       setStatus("finished");
-
-      console.log(
-        "Complete session:",
-        completedSession
-      );
     },
     [endSession]
   );
@@ -161,12 +156,12 @@ function App() {
     const firstQuestion =
       generateQuestion("easy");
 
+    deadlineRef.current =
+      performance.now() + TOTAL_TIME * 1000;
+
     startSession(GAME_CONFIG);
 
     livesRef.current = STARTING_LIVES;
-
-    deadlineRef.current =
-      performance.now() + TOTAL_TIME * 1000;
 
     activeRef.current = true;
     answerLocked.current = true;
@@ -228,11 +223,6 @@ function App() {
         finishGame("no_lives");
       }
     }
-
-    console.log(
-      "Question result:",
-      result
-    );
   }
 
   // NEXT QUESTION
@@ -307,6 +297,12 @@ function App() {
               as possible!
             </p>
           </div>
+
+          <p className="tracking-notice">
+            During play, answer timing, accuracy and tab visibility are
+            recorded on this device for your performance report. Nothing
+            is uploaded. You can export the results after the game.
+          </p>
 
           <button
             className="primary-button"
