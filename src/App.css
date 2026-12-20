@@ -355,6 +355,40 @@
       repeat(4, minmax(0, 1fr));
   }
 }
+.participant-input {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 1rem auto;
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #888;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.player-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 340px;
+  margin: 1rem auto;
+  text-align: left;
+}
+.player-form h2 { text-align: center; margin: 0 0 0.3rem; }
+.player-form input[type="text"], .player-form input[type="number"],
+.player-form input:not([type]), .player-form select {
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid #888;
+  font-size: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+.consent-row { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.9rem; }
+.primary-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.sync-note { font-size: 0.9rem; opacity: 0.8; }
+
 .tracking-notice {
   font-size: 14px;
   line-height: 1.6;

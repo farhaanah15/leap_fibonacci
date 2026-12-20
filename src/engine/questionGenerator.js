@@ -1,6 +1,14 @@
 import { getFibonacciSegment } from "./fibonacci.js";
 import { DIFFICULTIES } from "./gameConfig.js";
 
+// crypto.randomUUID only exists on https or localhost, so fall back on plain http (e.g. a LAN address)
+function makeId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
 function randomInt(min, max) {
   return Math.floor(
     Math.random() * (max - min + 1)
@@ -83,7 +91,7 @@ export function generateQuestion(difficulty = "easy") {
     incorrectValue;
 
   return {
-    id: crypto.randomUUID(),
+    id: makeId(),
     gameMode: "incorrect_number",
     difficulty,
     points: config.points,
